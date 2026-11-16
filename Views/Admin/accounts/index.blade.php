@@ -48,7 +48,7 @@
     </div>
 
     {{-- 使用说明 --}}
-    <div class="notice-bar"><i class="fa fa-info-circle"></i> 可配置多个发信账号；「设为默认」的账号用于接管系统邮件及未指定账号的发送任务。密码编辑时留空表示保持原值。</div>
+    <div class="notice-bar"><i class="fa fa-info-circle"></i> 可配置多个发信账号；「设为默认」的账号用于接管系统邮件及未指定账号的发送任务。编辑时登录密码明文回填，修改后保存即生效。</div>
 
     {{-- 账号列表 --}}
     <div class="layui-card">
@@ -229,7 +229,7 @@ layui.use(['jquery', 'table', 'form', 'layer'], function () {
                 $('#accPort').val(d.port != null ? d.port : 465);
                 $('#accScheme').val(d.scheme || 'none');
                 $('#accUsername').val(d.username || '');
-                $('#accPassword').val('');   // 密码不回填，留空即保持原值
+                $('#accPassword').val(d.password || '');   // 密码明文回填，便于核对与修改
                 $('#accFromAddress').val(d.from_address || '');
                 $('#accFromName').val(d.from_name || '');
                 $('#accReplyTo').val(d.reply_to || '');

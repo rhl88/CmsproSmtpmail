@@ -47,8 +47,8 @@
             <div class="layui-form-item">
                 <label class="layui-form-label">登录密码</label>
                 <div class="layui-input-block">
-                    <input type="password" id="accPassword" class="layui-input" placeholder="编辑时留空表示保持原值">
-                    <div class="helper-tip">出于安全考虑编辑时不回填密码；留空即不修改。</div>
+                    <input type="text" id="accPassword" class="layui-input" placeholder="SMTP 登录密码" autocomplete="off">
+                    <div class="helper-tip">编辑时明文回填已保存的密码，修改后保存即生效；清空表示保持原值。</div>
                 </div>
             </div>
             <div class="layui-form-item">

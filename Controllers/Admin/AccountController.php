@@ -44,7 +44,16 @@ class AccountController extends BaseAdminController
             return $this->permissionDenied();
         }
 
-        return $this->run(fn () => $this->success(app(AccountService::class)->find($id)->toSummaryArray()));
+        return $this->run(function () use ($id) {
+            $service = app(AccountService::class);
+            $account = $service->find($id);
+
+            // 编辑表单需要明文回填登录密码
+            $data = $account->toSummaryArray();
+            $data['password'] = $service->decryptPassword($account);
+
+            return $this->success($data);
+        });
     }
 
     public function store(Request $request): JsonResponse

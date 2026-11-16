@@ -88,7 +88,7 @@ class SmtpmailRecord extends BaseModel
     {
         return [
             self::STATUS_PENDING => '待发送',
-            self::STATUS_QUEUED => '队列中',
+            self::STATUS_QUEUED => '异步待发',
             self::STATUS_SCHEDULED => '定时待发',
             self::STATUS_SENDING => '发送中',
             self::STATUS_SUCCESS => '发送成功',

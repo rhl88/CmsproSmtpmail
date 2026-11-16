@@ -2,14 +2,13 @@
 
 namespace App\Apps\CmsproSmtpmail\Tests\Feature;
 
-use App\Apps\CmsproSmtpmail\Jobs\SendMailJob;
 use App\Apps\CmsproSmtpmail\Models\SmtpmailRecord;
 use App\Apps\CmsproSmtpmail\Services\BlacklistService;
+use App\Apps\CmsproSmtpmail\Services\LocalServiceBridge;
 use App\Apps\CmsproSmtpmail\Services\MailerFactory;
 use App\Apps\CmsproSmtpmail\Services\MailService;
 use App\Apps\CmsproSmtpmail\Tests\SmtpmailTestCase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Queue;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -117,20 +116,73 @@ class MailServiceTest extends SmtpmailTestCase
         $this->assertNull($record->sent_at);
     }
 
-    public function test_开启队列时投递任务而不立即发送(): void
+    public function test_本地服务在线时交由本地服务异步发送(): void
     {
-        Queue::fake();
         config(['apps.cmspro.smtpmail.use_queue' => '1']);
         Cache::flush();
 
         $this->makeAccount();
         $this->makeTemplate();
 
+        $bridge = new class extends LocalServiceBridge
+        {
+            /** @var array<int,int> */
+            public array $dispatched = [];
+
+            public function status(): array
+            {
+                return ['state' => 'online', 'online' => true, 'message' => '本地服务在线'];
+            }
+
+            public function isOnline(): bool
+            {
+                return true;
+            }
+
+            public function dispatchSend(int $recordId): bool
+            {
+                $this->dispatched[] = $recordId;
+
+                return true;
+            }
+        };
+        $this->app->instance(LocalServiceBridge::class, $bridge);
+
         $result = app(MailService::class)->send('test_tpl', 'to@example.com');
 
         $this->assertSame(SmtpmailRecord::STATUS_QUEUED, $result['status']);
-        Queue::assertPushed(SendMailJob::class);
-        $this->assertSame(SmtpmailRecord::STATUS_QUEUED, SmtpmailRecord::findOrFail($result['record_id'])->status);
+        $record = SmtpmailRecord::findOrFail($result['record_id']);
+        $this->assertSame(SmtpmailRecord::STATUS_QUEUED, $record->status);
+        $this->assertSame([(int) $record->id], $bridge->dispatched);
+    }
+
+    public function test_本地服务不可用时回退同步发送(): void
+    {
+        config(['apps.cmspro.smtpmail.use_queue' => '1']);
+        Cache::flush();
+
+        $this->makeAccount();
+        $this->makeTemplate();
+
+        $bridge = new class extends LocalServiceBridge
+        {
+            public function status(): array
+            {
+                return ['state' => 'offline', 'online' => false, 'message' => '本地服务未启动'];
+            }
+
+            public function isOnline(): bool
+            {
+                return false;
+            }
+        };
+        $this->app->instance(LocalServiceBridge::class, $bridge);
+
+        $result = app(MailService::class)->send('test_tpl', 'to@example.com');
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(SmtpmailRecord::STATUS_SUCCESS, $result['status']);
+        $this->assertSame(SmtpmailRecord::STATUS_SUCCESS, SmtpmailRecord::findOrFail($result['record_id'])->status);
     }
 
     public function test_直发自定义正文不依赖模板(): void

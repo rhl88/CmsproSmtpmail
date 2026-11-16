@@ -5,7 +5,6 @@ namespace App\Apps\CmsproSmtpmail\Services;
 use App\Apps\CmsproSmtpmail\Events\MessageFailed;
 use App\Apps\CmsproSmtpmail\Events\MessageSent;
 use App\Apps\CmsproSmtpmail\Exceptions\SmtpmailException;
-use App\Apps\CmsproSmtpmail\Jobs\SendMailJob;
 use App\Apps\CmsproSmtpmail\Mail\SmtpmailMailable;
 use App\Apps\CmsproSmtpmail\Models\SmtpmailAccount;
 use App\Apps\CmsproSmtpmail\Models\SmtpmailBatch;
@@ -315,9 +314,25 @@ class MailService
         }
 
         if ($record->status === SmtpmailRecord::STATUS_QUEUED) {
-            SendMailJob::dispatch((int) $record->id);
+            $bridge = app(LocalServiceBridge::class);
 
-            return $this->result(true, (int) $record->id, SmtpmailRecord::STATUS_QUEUED, '已投递到发送队列');
+            // 本地服务在线：由本地服务异步执行单封发送，Web 请求立即返回
+            if ($bridge->dispatchSend((int) $record->id)) {
+                return $this->result(true, (int) $record->id, SmtpmailRecord::STATUS_QUEUED, '已交由本地服务异步发送');
+            }
+
+            // 本地服务未安装/未启动：回退同步发送，避免邮件滞留
+            $localServiceState = $bridge->status()['state'];
+            $record->update(['status' => SmtpmailRecord::STATUS_PENDING]);
+            $this->deliver((int) $record->id);
+            $record->refresh();
+
+            $sent = $record->status === SmtpmailRecord::STATUS_SUCCESS;
+            $message = $sent
+                ? ($localServiceState === 'not_installed' ? '本地服务未安装，已同步发送' : '本地服务未就绪，已同步发送')
+                : (string) $record->error;
+
+            return $this->result($sent, (int) $record->id, (string) $record->status, $message);
         }
 
         $this->deliver((int) $record->id);

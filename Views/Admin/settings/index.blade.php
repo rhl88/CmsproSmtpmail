@@ -23,6 +23,7 @@
         .takeover-status { padding: 10px 14px; border-radius: 3px; font-size: 13px; line-height: 1.9; margin-bottom: 12px; }
         .takeover-status.ok { background: rgba(22, 183, 119, 0.08); border: 1px solid rgba(22, 183, 119, 0.35); color: #16b777; }
         .takeover-status.warn { background: rgba(255, 184, 0, 0.08); border: 1px solid rgba(255, 184, 0, 0.35); color: #ffb800; }
+        .takeover-status a { margin-left: 6px; color: #1e9fff; }
         /* 表单标签单行显示，不覆盖 Layui 默认宽度 */
         .layui-form-label { white-space: nowrap; }
         /* 设置 Tab 与接口文档样式 */
@@ -48,6 +49,9 @@
 
             {{-- 接管生效状态提示 --}}
             <div class="takeover-status warn" id="takeoverStatus"><i class="fa fa-spinner"></i> 正在检测接管状态…</div>
+
+            {{-- 本地服务状态提示（异步发送依赖） --}}
+            <div class="takeover-status warn" id="localServiceStatus"><i class="fa fa-spinner"></i> 正在检测本地服务状态…</div>
 
             {{-- 按分组渲染的配置项 --}}
             <div id="settingsGroups"></div>
@@ -311,6 +315,37 @@ layui.use(['jquery', 'form', 'layer', 'element'], function () {
         });
     }
 
+    // 加载本地服务状态：异步发送由本地服务执行，不可用时自动回退同步发送
+    function loadLocalServiceStatus() {
+        var $box = $('#localServiceStatus');
+        $.get(API + '/settings/local-service', function (res) {
+            if (res.code !== 0) {
+                $box.removeClass('ok').addClass('warn').html('<i class="fa fa-warning"></i> 本地服务状态读取失败：' + escapeHtml(res.message || '未知原因'));
+                return;
+            }
+            var d = res.data || {};
+            var state = String(d.state || '');
+            if (state === 'online') {
+                var version = d.version ? '（版本 ' + escapeHtml(d.version) + '）' : '';
+                $box.removeClass('warn').addClass('ok').html('<i class="fa fa-check-circle"></i> <strong>本地服务：</strong>在线' + version + '，开启「异步发送（本地服务）」后由本地服务后台发送，Web 请求立即返回');
+                return;
+            }
+            var link;
+            if (state === 'offline') {
+                link = '<a href="' + escapeHtml(d.settings_url || '/admin/cmspro/localservice/settings') + '" target="_top">前往本地服务设置启动服务</a>';
+            } else if (state === 'disabled') {
+                link = '<a href="' + escapeHtml(d.apps_url || '/admin/apps') + '" target="_top">前往应用管理启用</a>';
+            } else {
+                // 未安装状态仅作文字提示，不提供跳转入口
+                link = '前往应用市场安装';
+            }
+            $box.removeClass('ok').addClass('warn').html('<i class="fa fa-warning"></i> <strong>本地服务：</strong>' + escapeHtml(d.message || '不可用') + '；异步发送将自动回退为同步发送。' + link);
+        }, 'json').fail(function (xhr) {
+            if (xhr.status === 401) { return; }
+            $box.removeClass('ok').addClass('warn').html('<i class="fa fa-warning"></i> 本地服务状态读取失败：' + escapeHtml(parseError(xhr, '未知原因')));
+        });
+    }
+
     // 保存：先收集普通输入项，再按 switchFields 单独收集开关（12A.5），密钥清空提交视为不修改
     $('#btnSaveSettings').on('click', function () {
         if (!hasPerm(PERM)) { layer.msg('无操作权限', { icon: 2 }); return; }
@@ -338,6 +373,7 @@ layui.use(['jquery', 'form', 'layer', 'element'], function () {
                     layer.msg(res.message || '保存成功', { icon: 1, time: 1200 });
                     loadSettings();
                     loadTakeoverStatus();
+                    loadLocalServiceStatus();
                 } else {
                     layer.msg(res.message || '保存失败', { icon: 2, time: 2000 });
                 }
@@ -352,6 +388,7 @@ layui.use(['jquery', 'form', 'layer', 'element'], function () {
     loadTemplateOptions();
     loadSettings();
     loadTakeoverStatus();
+    loadLocalServiceStatus();
 });
 </script>
 </body>

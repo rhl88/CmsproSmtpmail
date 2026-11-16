@@ -45,6 +45,20 @@ class AccountServiceTest extends SmtpmailTestCase
         $this->assertSame('my-secret', $service->decryptPassword($updated));
     }
 
+    public function test_可选字段传null时按空串写入(): void
+    {
+        // 表单未填写的字段经框架 ConvertEmptyStringsToNull 后为 null，非空列不能写入 null
+        $account = app(AccountService::class)->create([
+            'name' => '主账号', 'code' => 'primary', 'host' => 'smtp.example.com',
+            'from_address' => 'primary@example.com',
+            'username' => null, 'from_name' => null, 'reply_to' => null,
+        ]);
+
+        $this->assertSame('', $account->username);
+        $this->assertSame('', $account->from_name);
+        $this->assertSame('', $account->reply_to);
+    }
+
     public function test_首个账号自动设为默认(): void
     {
         $account = app(AccountService::class)->create([

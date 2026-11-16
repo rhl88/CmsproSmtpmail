@@ -1,8 +1,8 @@
 {
     "id": "cmspro.smtpmail",
     "name": "SMTP邮箱",
-    "description": "独立 SMTP 邮件服务中台：多账号管理、可视化邮件模板、队列/定时/批量发送、发送日志与统计，提供 Service、钩子、HTTP API、事件四类扩展接口，内置验证码与找回密码模板。",
-    "version": "1.0.3",
+    "description": "独立 SMTP 邮件服务中台：多账号管理、可视化邮件模板、异步/定时/批量发送、发送日志与统计，提供 Service、钩子、HTTP API、事件四类扩展接口，内置验证码与找回密码模板。",
+    "version": "1.0.4",
     "author": "CmsPro",
     "author_url": "https://www.cmspro.cn",
     "icon": "fa fa-envelope-o",
@@ -103,10 +103,10 @@
                 },
                 {
                     "name": "use_queue",
-                    "title": "队列异步发送",
+                    "title": "异步发送（本地服务）",
                     "type": "switch",
                     "value": "0",
-                    "tips": "开启后投递到系统队列由 worker 异步发送；需保证队列 worker 已运行。关闭时为同步发送"
+                    "tips": "开启后单封邮件交由「本地服务」应用后台执行，Web 请求立即返回；本地服务未安装或未启动时自动回退为同步发送。不依赖队列 worker"
                 },
                 {
                     "name": "max_retries",

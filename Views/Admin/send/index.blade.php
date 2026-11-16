@@ -107,10 +107,10 @@
                         </div>
                     </div>
                     <div class="layui-form-item">
-                        <label class="layui-form-label">队列异步</label>
+                        <label class="layui-form-label">异步发送</label>
                         <div class="layui-input-block">
-                            <input type="checkbox" id="sendQueue" title="投递到队列异步发送">
-                            <div class="helper-tip">勾选后由队列异步发送；需保证队列服务已运行。</div>
+                            <input type="checkbox" id="sendQueue" title="交由本地服务异步发送">
+                            <div class="helper-tip">勾选后由「本地服务」后台发送，页面立即返回；本地服务未安装或未启动时自动回退同步发送。</div>
                         </div>
                     </div>
                     </div>

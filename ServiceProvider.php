@@ -4,6 +4,7 @@ namespace App\Apps\CmsproSmtpmail;
 
 use App\Apps\CmsproSmtpmail\Console\Commands\CleanRecords;
 use App\Apps\CmsproSmtpmail\Console\Commands\DispatchDueMails;
+use App\Apps\CmsproSmtpmail\Console\Commands\SendRecord;
 use App\Apps\CmsproSmtpmail\Listeners\ApplySystemMailTakeover;
 use App\Apps\CmsproSmtpmail\Services\AccountService;
 use App\Apps\CmsproSmtpmail\Services\MailerFactory;
@@ -149,6 +150,7 @@ class ServiceProvider extends BaseServiceProvider
         $this->commands([
             DispatchDueMails::class,
             CleanRecords::class,
+            SendRecord::class,
         ]);
     }
 

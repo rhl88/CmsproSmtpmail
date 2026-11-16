@@ -95,6 +95,7 @@ Route::prefix('api')->middleware(ForceJsonResponse::class)->name('api.')->group(
 
     // 应用设置
     Route::get('/settings/takeover-status', [SettingController::class, 'takeoverStatus'])->name('settings.takeover');
+    Route::get('/settings/local-service', [SettingController::class, 'localServiceStatus'])->name('settings.local_service');
     Route::get('/settings', [SettingController::class, 'getSettings'])->name('settings.get');
     Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
 });

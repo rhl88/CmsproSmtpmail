@@ -281,7 +281,8 @@ flowchart TD
 |------|--------------|------|
 | Laravel 事件 `MessageSent` | `Events/MessageSent.php` | 构造持有 `public SmtpmailRecord $record`，在 `MailService::deliver()` 成功后 `event()` 派发 |
 | Laravel 事件 `MessageFailed` | `Events/MessageFailed.php` | 构造持有 `public SmtpmailRecord $record, public string $error`，在 `MailService::fail()` 派发（含可重试失败） |
-| 队列任务 | `Jobs/SendMailJob.php` | `ShouldQueue`，`tries=1`、`timeout=120`，`handle()` 调用 `MailService::deliver()`；重试由应用按 `max_retries` / `retry_delay` 统一安排 |
+| 异步发送（本地服务） | `Services/LocalServiceBridge.php` | 探测「本地服务」应用安装/启用/在线状态，通过 `system.exec` 异步执行 `php artisan smtpmail:send <记录ID>`；未安装或不可用时自动回退同步发送，不依赖队列 worker |
+| 命令 `smtpmail:send` | `Console/Commands/SendRecord.php` | 发送指定 ID 的记录，供本地服务异步调用，也可手工补发 |
 | 命令 `smtpmail:dispatch-due` | `Console/Commands/DispatchDueMails.php` | 派发到期与待重试邮件，支持 `--limit`（1~500，默认 100）；回收超时 10 分钟的 `queued` 记录 |
 | 命令 `smtpmail:clean-records` | `Console/Commands/CleanRecords.php` | 按 `log_retention_days` 清理过期成功/失败/取消记录 |
 | 调度注册 | `ServiceProvider::registerSchedule()` | `smtpmail:dispatch-due` → `everyMinute()`；`smtpmail:clean-records` → `dailyAt('03:20')`，均 `withoutOverlapping()`；由运维既有 `artisan schedule:run` 驱动，不侵入框架 `routes/console.php` |

@@ -223,6 +223,14 @@ class AccountService
             }
         }
 
+        // 空字符串会被 ConvertEmptyStringsToNull 转为 null，可选文本字段统一回填空串，
+        // 避免向非空列写入 NULL 触发 1048 约束错误
+        foreach (['username', 'from_name', 'reply_to'] as $optionalField) {
+            if (array_key_exists($optionalField, $payload) && $payload[$optionalField] === null) {
+                $payload[$optionalField] = '';
+            }
+        }
+
         if (isset($payload['code'])) {
             $payload['code'] = (string) $payload['code'];
             if (! preg_match('/^[a-z][a-z0-9_]*$/', $payload['code'])) {

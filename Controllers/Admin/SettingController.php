@@ -4,6 +4,7 @@ namespace App\Apps\CmsproSmtpmail\Controllers\Admin;
 
 use App\Apps\CmsproSmtpmail\Controllers\BaseAdminController;
 use App\Apps\CmsproSmtpmail\Services\AccountService;
+use App\Apps\CmsproSmtpmail\Services\LocalServiceBridge;
 use App\Models\ConfigItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -148,6 +149,18 @@ class SettingController extends BaseAdminController
                 'message' => $message,
             ]);
         });
+    }
+
+    /**
+     * 本地服务状态（异步发送依赖，供设置页显示安装/启动引导）
+     */
+    public function localServiceStatus(): JsonResponse
+    {
+        if (! $this->hasPermission(self::PERMISSION)) {
+            return $this->permissionDenied();
+        }
+
+        return $this->run(fn () => $this->success(app(LocalServiceBridge::class)->status()));
     }
 
     /**
