@@ -111,4 +111,56 @@ class AccountServiceTest extends SmtpmailTestCase
         $this->assertSame(0, (int) $first->fresh()->is_default);
         $this->assertSame(1, (int) $second->fresh()->is_default);
     }
+
+    public function test_默认账号缓存的是标量id而非模型对象(): void
+    {
+        $service = app(AccountService::class);
+        $service->create([
+            'name' => '主账号', 'code' => 'primary', 'host' => 'smtp.example.com',
+            'from_address' => 'primary@example.com',
+        ]);
+
+        // 首次调用填充缓存
+        $this->assertNotNull($service->defaultAccount());
+
+        $cached = \Illuminate\Support\Facades\Cache::get('smtpmail:takeover:account_id');
+        $this->assertNotNull($cached, '应写入 id 缓存键');
+        $this->assertIsInt($cached, '新缓存值必须是标量 id，不得是模型对象');
+        $this->assertGreaterThan(0, $cached);
+    }
+
+    public function test_旧键残留损坏对象时默认账号仍可正常工作(): void
+    {
+        // 模拟 Redis 场景下旧版缓存的模型对象反序列化为残缺对象
+        \Illuminate\Support\Facades\Cache::put(
+            'smtpmail:takeover:account',
+            new \stdClass(),
+            300
+        );
+
+        $service = app(AccountService::class);
+        $service->create([
+            'name' => '主账号', 'code' => 'primary', 'host' => 'smtp.example.com',
+            'from_address' => 'primary@example.com',
+        ]);
+
+        $this->assertSame('primary', $service->defaultAccount()?->code);
+    }
+
+    public function test_默认账号被禁用后缓存命中也不返回(): void
+    {
+        $service = app(AccountService::class);
+        $account = $service->create([
+            'name' => '主账号', 'code' => 'primary', 'host' => 'smtp.example.com',
+            'from_address' => 'primary@example.com',
+        ]);
+
+        // 填充缓存（此时缓存中只有 id）
+        $this->assertNotNull($service->defaultAccount());
+
+        // 绕过 service 直接禁用，模拟账号状态在库中被改动而缓存未及时清理
+        \App\Apps\CmsproSmtpmail\Models\SmtpmailAccount::whereKey($account->id)->update(['status' => 0]);
+
+        $this->assertNull($service->defaultAccount(), '账号禁用后即使缓存命中也不应返回该账号');
+    }
 }

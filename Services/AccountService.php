@@ -17,6 +17,16 @@ use Illuminate\Support\Facades\DB;
  */
 class AccountService
 {
+    /**
+     * 默认账号 id 缓存键（仅存标量 id，避免缓存模型对象跨请求反序列化损坏）
+     */
+    private const CACHE_KEY_ID = 'smtpmail:takeover:account_id';
+
+    /**
+     * 旧版缓存键（曾存模型对象），保留清理以兼容升级前的残留坏缓存
+     */
+    private const CACHE_KEY_LEGACY = 'smtpmail:takeover:account';
+
     public function paginate(?string $keyword, int $pageSize = 15): LengthAwarePaginator
     {
         return SmtpmailAccount::query()
@@ -65,13 +75,25 @@ class AccountService
 
     /**
      * 获取默认账号（带短缓存，账号变更时由 forgetCache 清理）
+     *
+     * 仅缓存账号 id（标量）而非模型对象：Redis 等驱动下序列化 Eloquent 对象
+     * 跨请求反序列化会变成 __PHP_Incomplete_Class，导致发信时误判「无可用账号」。
+     * 命中 id 后回表查询并复核启用状态，语义与直接查库一致。
      */
     public function defaultAccount(): ?SmtpmailAccount
     {
         try {
-            return Cache::remember('smtpmail:takeover:account', 300, function (): ?SmtpmailAccount {
-                return SmtpmailAccount::query()->enabled()->orderByDesc('is_default')->orderBy('id')->first();
+            $accountId = Cache::remember(self::CACHE_KEY_ID, 300, function (): ?int {
+                $account = SmtpmailAccount::query()->enabled()->orderByDesc('is_default')->orderBy('id')->first();
+
+                return $account !== null ? (int) $account->id : null;
             });
+
+            if ($accountId === null || $accountId <= 0) {
+                return null;
+            }
+
+            return SmtpmailAccount::query()->whereKey($accountId)->where('status', 1)->first();
         } catch (\Throwable $e) {
             return null;
         }
@@ -200,7 +222,8 @@ class AccountService
 
     public function forgetCache(): void
     {
-        Cache::forget('smtpmail:takeover:account');
+        Cache::forget(self::CACHE_KEY_ID);
+        Cache::forget(self::CACHE_KEY_LEGACY);
     }
 
     /**

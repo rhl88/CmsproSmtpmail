@@ -155,7 +155,9 @@
 | `template_verify_code` | 验证码模板编码 | text | `verify_code` | 接管开启时，系统注册验证码邮件使用此编码的模板 |
 | `template_password_reset` | 找回密码模板编码 | text | `password_reset` | 接管开启时，系统找回密码邮件使用此编码的模板 |
 
-> 修改配置并保存后，应用会调用 `smtpmail_forget_config_cache()` 清除 `smtpmail:config:*` 与 `smtpmail:takeover:account` 缓存，确保立即生效。
+> 修改配置并保存后，应用会调用 `smtpmail_forget_config_cache()` 清除 `smtpmail:config:*` 与默认账号缓存，确保立即生效。
+>
+> 默认账号缓存仅存账号 id（`smtpmail:takeover:account_id`），读取时回表查询并复核启用状态；不再缓存 Eloquent 模型对象，避免 Redis 等驱动下对象序列化跨请求损坏导致误判「无可用账号」。`forgetCache()` 同时清理旧键 `smtpmail:takeover:account` 以兼容升级前残留数据。
 
 ---
 
@@ -404,6 +406,7 @@ CmsproSmtpmail/
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
+| 1.0.4 | 2026-11-19 | 修复默认账号缓存：由缓存 Eloquent 模型对象改为缓存账号 id 标量并回表复核，解决 Redis 下对象序列化损坏导致误判「无可用账号」、评论审核通知静默不发送的问题；`forgetCache()` 同时清理新旧缓存键 |
 | 1.0.4 | 2026-11-10 | 异步发送改为对接「本地服务」应用：开启后由本地服务异步执行 `php artisan smtpmail:send <记录ID>`，不依赖队列 worker；本地服务未安装/未启用/未启动时自动回退同步发送；设置页新增本地服务实时状态卡与安装/启用/启动引导；新增 `smtpmail:send` 命令，移除 `SendMailJob`；发送记录状态「队列中」更名为「异步待发」 |
 | 1.0.3 | 2026-11-06 | 模板分类管理：新增分类表与「分类管理」弹窗（新增/编辑/删除），模板表单分类改下拉选择并合并历史分类；模板正文三态编辑器（代码/可视化/预览）；预览与测试改为变量表单；内置变量中文名由后端统一下发；发送页附件支持从附件管理选择（新增 `POST api/send/attachments/resolve`）；欢迎邮件与系统通知公告升级为内置模板（编码去除 `demo_` 前缀为 `welcome`/`notice`，安装时默认内置）；新增「欢迎邮件」开关（`welcome_mail`，经框架 `user.after_register` 钩子在注册成功后自动发送，无邮箱不发送、异常不阻断注册）；设置页按类型 Tab 分类并新增「接口文档」Tab，系统邮件模板映射改下拉选择，配置项标题精简；修复记录页收件人列、详情 iframe 留白、多处时间列字段错位 |
 | 1.0.2 | 2026-11-06 | 发送页完善：模板变量显示中文 label、选填项「高级选项」折叠、附件支持上传与路径二选一（新增 `POST api/send/upload`）|

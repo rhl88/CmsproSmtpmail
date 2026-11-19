@@ -327,6 +327,6 @@ class Install
             Cache::forget('smtpmail:config:' . $key);
         }
 
-        Cache::forget('smtpmail:takeover:account');
+        app(\App\Apps\CmsproSmtpmail\Services\AccountService::class)->forgetCache();
     }
 }
