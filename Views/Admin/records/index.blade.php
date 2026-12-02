@@ -50,15 +50,9 @@
                         </div>
                     </div>
                     <div class="layui-inline">
-                        <label class="layui-form-label">起始日期</label>
-                        <div class="layui-input-inline" style="width:150px;">
-                            <input type="date" id="filterDateFrom" class="layui-input">
-                        </div>
-                    </div>
-                    <div class="layui-inline">
-                        <label class="layui-form-label">截止日期</label>
-                        <div class="layui-input-inline" style="width:150px;">
-                            <input type="date" id="filterDateTo" class="layui-input">
+                        <label class="layui-form-label">起止日期</label>
+                        <div class="layui-input-inline" style="width:240px;">
+                            <input type="text" id="filterDateRange" placeholder="开始日期 ~ 结束日期" class="layui-input" autocomplete="off">
                         </div>
                     </div>
                     <div class="layui-inline">
@@ -104,11 +98,12 @@
 <script src="{{ asset('CmsProUi/component/layui/layui.js') }}"></script>
 <script src="{{ asset('CmsProUi/component/pear/pear.js') }}"></script>
 <script>
-layui.use(['jquery', 'table', 'form', 'layer'], function () {
+layui.use(['jquery', 'table', 'form', 'layer', 'laydate'], function () {
     var $ = layui.jquery,
         table = layui.table,
         form = layui.form,
-        layer = layui.layer;
+        layer = layui.layer,
+        laydate = layui.laydate;
 
         // 统一错误解析（I4）：优先展示后端 message，401 由 ajaxSetup 统一处理
     function parseError(xhr, fallback) {
@@ -170,13 +165,17 @@ layui.use(['jquery', 'table', 'form', 'layer'], function () {
     }
     hidePermButtons();
 
+    // 起止日期：单框范围选择（规范：禁止两个独立日期框），值形如 "2026-11-01 ~ 2026-11-16"
+    laydate.render({ elem: '#filterDateRange', range: '~' });
+
     // 汇总筛选条件，供列表查询与导出复用
     function collectFilters() {
+        var parts = ($('#filterDateRange').val() || '').split('~');
         return {
             status: $('#filterStatus').val() || '',
             keyword: $.trim($('#filterKeyword').val()),
-            dateFrom: $('#filterDateFrom').val() || '',
-            dateTo: $('#filterDateTo').val() || ''
+            dateFrom: parts.length === 2 ? $.trim(parts[0]) : '',
+            dateTo: parts.length === 2 ? $.trim(parts[1]) : ''
         };
     }
 
